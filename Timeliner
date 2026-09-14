@@ -1,0 +1,86 @@
+#!/usr/bin/perl
+#
+# Timeliner - makes timelines
+#
+# Copyright 2025-2026 Billy Lyrical
+# License: GPL-3.0-or-later
+
+my $template = './Timeliner.data';
+my $timezone = 'Pacific/Auckland';
+
+use strict;
+use warnings;
+use DateTime;
+
+help() unless defined $ARGV[0];
+help() if ($ARGV[0] =~ m{^(\-h|\-\-help)$});
+
+my $buf = shift;
+my @date; # Day, Month, Year
+if ($buf =~ m{^(\d\d?)/(\d\d?)/(\d\d\d\d)$}) {
+  @date = ($1, $2, $3)
+} elsif ($buf =~ m{^(\d\d\d\d)/(\d\d?)/(\d\d?)$}){
+  @date = ($3, $2, $1);
+} else {
+  die "Unable to parse Date '$buf'\n";
+}
+
+my $dt = DateTime->new(
+  year      => $date[3],
+  month     => $date[2],
+  day       => $date[1],
+  hour      => 18,
+  minute    => 0,
+  second    => 0,
+  time_zone => $timezone,
+);
+
+if (defined $ARGV[0]) {$template = shift}
+die "Datafile '$template' is unreadable or missing\n"
+  unless -f $template && -r $template;
+
+my $data = slurp($template);
+
+for my $l (split /\r?\n/,$data) {
+  # Trim spaces and skip blank lines or comments
+  $l =~ s/#.*//;
+  $l =~ s/^\s+//;
+  $l =~ s/\s+$//;
+  next if $l eq '';
+
+  my $d =$dt->clone;
+  next unless $l =~ m{^(\-?\d+)\s+(.+)$};
+  my ($n,$t) = ($1, $2);
+  $d->add(days =>$n);
+  print $d->dmy() . '  ' .$t . "\n";
+}
+
+sub slurp {
+    my ($file) = @_;
+    open my $fh, '<', $file or die$!;
+    local $/;
+    my $buf = <$fh>;
+    close $fh;
+    return $buf;
+}
+
+sub help {
+	print <<EOF;
+$0 : Prints a timeline
+USAGE: Timeliner DATE DATAFILE?
+
+DATE: in the format.. dd/mm/yyyy OR yyyy/mm/dd
+
+DATAFILE: defaults to ./Timeliner.data
+   otherwise point to a readable file
+
+Datafile format: each line has...
+  NUMBER SPACE TEXT
+  Number (can be negative)  = how many days offset
+  Text (can contain spaces) = what to print
+EOF
+	exit 0;
+}
+
+# thankyouverymuchgoodnight
+exit 0;
