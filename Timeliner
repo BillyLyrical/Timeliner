@@ -6,7 +6,6 @@
 # License: GPL-3.0-or-later
 
 my $template = './Timeliner.data';
-my $timezone = 'Pacific/Auckland';
 
 use strict;
 use warnings;
@@ -32,7 +31,7 @@ my $dt = DateTime->new(
   hour      => 18,
   minute    => 0,
   second    => 0,
-  time_zone => $timezone,
+  time_zone => 'local',
 );
 
 if (defined $ARGV[0]) {$template = shift}
